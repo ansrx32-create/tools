@@ -195,12 +195,13 @@ def test_engineer_tools_control_values(browser):
     assert out(page, "total") == "300 м"
     assert page.errors == []
 
-def test_generator_is_on_by_default_and_forwards_launch_hash(browser):
+def test_generator_forwards_launch_hash_when_enabled(browser):
     ctx = browser.new_context(viewport={"width": 390, "height": 844})
     page = ctx.new_page()
     page.route("**/telegram-web-app.js", lambda r: r.fulfill(content_type="application/javascript", body=TG_STUB))
     seen = []
     page.route("https://aosr-generator-0lh2.onrender.com/**", lambda r: (seen.append(r.request.url), r.fulfill(content_type="text/html", body="<p id=ok>docs</p>")))
+    page.add_init_script("window.__szlDocs = {aosr: true, gsn: false};")
     page.goto(URL + "#tgWebAppData=abc%3D1&tgWebAppVersion=8.0")
     page.click('[data-tab="pto"]')
     assert "для подписчиков канала" in page.inner_text('[data-tool="aosr"]')
@@ -210,7 +211,7 @@ def test_generator_is_on_by_default_and_forwards_launch_hash(browser):
     assert page.url == "https://aosr-generator-0lh2.onrender.com/#tgWebAppData=abc%3D1&tgWebAppVersion=8.0"
 
 def test_locked_tool_says_unavailable_while_docs_server_is_down(browser):
-    page = open_page(browser, tg=True, init="window.__szlDocs = {aosr: false, gsn: false};")
+    page = open_page(browser, tg=True)
     page.click('[data-tab="pto"]')
     assert "временно недоступно" in page.inner_text('[data-tool="aosr"]')
     page.click('[data-tool="aosr"]')
