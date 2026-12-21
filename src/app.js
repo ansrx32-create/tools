@@ -10,9 +10,10 @@
   var APP_LINK = "https://t.me/" + BOT + "?startapp";
   var DOCS_URL = "https://aosr-generator-0lh2.onrender.com/";
   var KEY = "szl.tools.v1";
-  // Что сервер документов выдаёт сейчас. Генератор работает; чек-листа на сервере ещё нет
-  // (нет /api/checklist), поэтому его плитка пока ведёт на пост в канале, где PDF лежит в комментариях.
-  var DOCS = { aosr: true, gsn: false };
+  // Что сервер документов выдаёт сейчас. 21.12: генератор, открытый из этого приложения, зависает
+  // на «Проверяем подписку…» (страница на Render ждёт ответа Telegram), а /api/checklist на сервере нет.
+  // Поэтому обе плитки пока выключены; чек-лист ведёт на пост в канале.
+  var DOCS = { aosr: false, gsn: false };
   try { if (window.__szlDocs) DOCS = window.__szlDocs; } catch (e) { }
   var GSN_POST = CHANNEL_URL + "/54";
   var NB = "\u00a0";
