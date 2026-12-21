@@ -10,9 +10,11 @@
   var APP_LINK = "https://t.me/" + BOT + "?startapp";
   var DOCS_URL = "https://aosr-generator-0lh2.onrender.com/";
   var KEY = "szl.tools.v1";
-  // Сервер документов (генератор АОСР, чек-лист). Пока он не отвечает — false: плитки честно говорят «временно недоступно».
-  var DOCS_OK = false;
-  try { if (window.__szlDocsOk === true) DOCS_OK = true; } catch (e) { }
+  // Что сервер документов выдаёт сейчас. Генератор работает; чек-листа на сервере ещё нет
+  // (нет /api/checklist), поэтому его плитка пока ведёт на пост в канале, где PDF лежит в комментариях.
+  var DOCS = { aosr: true, gsn: false };
+  try { if (window.__szlDocs) DOCS = window.__szlDocs; } catch (e) { }
+  var GSN_POST = CHANNEL_URL + "/54";
   var NB = "\u00a0";
 
   // Исходный hash запуска нужен серверу документов, чтобы проверить подписку
@@ -205,10 +207,11 @@
       }) : null,
       extra || null);
   }
-  function openChannel() {
-    if (inTG && tg.openTelegramLink) { try { tg.openTelegramLink(CHANNEL_URL); return; } catch (e) { } }
-    window.open(CHANNEL_URL, "_blank");
+  function openLink(url) {
+    if (inTG && tg.openTelegramLink) { try { tg.openTelegramLink(url); return; } catch (e) { } }
+    window.open(url, "_blank");
   }
+  function openChannel() { openLink(CHANNEL_URL); }
 
   // ---------- инструменты ----------
   var TOOLS = [];
@@ -452,13 +455,21 @@
     }
   });
 
-  function lockedTool(id, title, sub, lead, steps, openLabel) {
+  // fb — запасной путь, пока сервер не выдаёт документ: {cap, text, label, url}
+  function lockedTool(id, title, sub, lead, steps, openLabel, fb) {
     reg({
-      id: id, tab: "pto", title: title, sub: sub, locked: true,
+      id: id, tab: "pto", title: title, sub: sub, locked: true, offCap: fb ? fb.cap : "",
       render: function (root) {
+        if (!DOCS[id] && fb) {
+          add(root, h("div", { class: "panel locked" }, h("p", { text: lead }), h("p", { text: fb.text })));
+          add(root, h("div", { class: "acts" },
+            btn(fb.label, "primary", function () { openLink(fb.url); }),
+            btn("Подписаться на канал", "", openChannel)));
+          return;
+        }
         var box = h("div", { class: "panel locked" }, h("p", { text: lead }), h("ol", null, steps.map(function (s) { return h("li", { text: s }); })));
         add(root, box);
-        if (!DOCS_OK) {
+        if (!DOCS[id]) {
           add(root, h("div", { class: "warn", text: "Сервер документов сейчас обновляется, поэтому раздел временно недоступен. Когда он вернётся, сообщим в канале." }));
           add(root, h("div", { class: "acts" }, btn("Подписаться на канал", "primary", openChannel)));
         } else if (inTG && launchHash) {
@@ -482,7 +493,10 @@
   lockedTool("gsn", "Чек-лист «Завтра ГСН»", "PDF: что должно лежать на объекте к проверке",
     "Что должно лежать на объекте к проверке госстройнадзора: документы заказчика, журналы, исполнительная, организация работ и самопроверка на расхождения. Бесплатно для подписчиков канала.",
     ["Откройте страницу документов.", "Нажмите «Получить чек-лист» вверху страницы.", "PDF придёт в чат с ботом."],
-    "Открыть страницу документов");
+    "Открыть страницу документов",
+    { cap: "PDF — в комментариях канала",
+      text: "Бот начнёт присылать чек-лист после обновления сервера. Пока PDF лежит в канале — в комментариях под серией 3 «Свои».",
+      label: "Открыть пост с чек-листом", url: GSN_POST });
 
   // ===== Инженеру =====
   var METAL_KINDS = [
@@ -910,7 +924,7 @@
       TOOLS.filter(function (t) { return t.tab === S.tab; }).forEach(function (t) {
         list.appendChild(h("button", { type: "button", class: "item", "data-tool": t.id, onclick: function () { go(t.id); } },
           h("span", null, h("b", { text: t.title }), h("span", { class: "sub", text: t.sub }),
-            t.locked ? h("span", { class: "lockcap" }, h("span", { svg: ICON.lock, style: "display:inline-grid" }), DOCS_OK ? "для подписчиков канала" : "временно недоступно") : null),
+            t.locked ? h("span", { class: "lockcap" }, h("span", { svg: ICON.lock, style: "display:inline-grid" }), DOCS[t.id] ? "для подписчиков канала" : (t.offCap || "временно недоступно")) : null),
           h("span", { class: "go", svg: ICON.go })));
       });
     }
