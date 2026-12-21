@@ -10,10 +10,11 @@
   var APP_LINK = "https://t.me/" + BOT + "?startapp";
   var DOCS_URL = "https://aosr-generator-0lh2.onrender.com/";
   var KEY = "szl.tools.v1";
-  // Что сервер документов выдаёт сейчас. 21.12: генератор, открытый из этого приложения, зависает
-  // на «Проверяем подписку…» (страница на Render ждёт ответа Telegram), а /api/checklist на сервере нет.
-  // Поэтому обе плитки пока выключены; чек-лист ведёт на пост в канале.
-  var DOCS = { aosr: false, gsn: false };
+  // Что сервер документов выдаёт сейчас. Генератор открывается своим мини-приложением бота
+  // (t.me/smeta_pod_lupoy_bot/aosr): переход на Render изнутри этого приложения зависал на проверке подписки.
+  // /api/checklist на сервере пока нет — плитка чек-листа ведёт на пост в канале.
+  var DOCS = { aosr: true, gsn: false };
+  var AOSR_APP = "https://t.me/" + BOT + "/aosr";
   try { if (window.__szlDocs) DOCS = window.__szlDocs; } catch (e) { }
   var GSN_POST = CHANNEL_URL + "/54";
   var NB = "\u00a0";
@@ -457,7 +458,7 @@
   });
 
   // fb — запасной путь, пока сервер не выдаёт документ: {cap, text, label, url}
-  function lockedTool(id, title, sub, lead, steps, openLabel, fb) {
+  function lockedTool(id, title, sub, lead, steps, openLabel, fb, direct) {
     reg({
       id: id, tab: "pto", title: title, sub: sub, locked: true, offCap: fb ? fb.cap : "",
       render: function (root) {
@@ -473,6 +474,11 @@
         if (!DOCS[id]) {
           add(root, h("div", { class: "warn", text: "Сервер документов сейчас обновляется, поэтому раздел временно недоступен. Когда он вернётся, сообщим в канале." }));
           add(root, h("div", { class: "acts" }, btn("Подписаться на канал", "primary", openChannel)));
+        } else if (direct) {
+          add(root, h("div", { class: "acts" },
+            btn(openLabel, "primary", function () { openLink(direct); }),
+            btn("Подписаться на канал", "", openChannel)));
+          add(root, h("p", { class: "note", text: "Генератор откроется отдельным окном. Первое открытие может занять до минуты: сервер документов просыпается." }));
         } else if (inTG && launchHash) {
           add(root, h("div", { class: "acts" },
             btn(openLabel, "primary", function () { location.href = DOCS_URL + launchHash; }),
@@ -490,7 +496,7 @@
   lockedTool("aosr", "Генератор АОСР", "Word с актами и реестром по форме 344/пр",
     "Акты освидетельствования скрытых работ по форме приказа Минстроя № 344/пр. Бесплатно для подписчиков канала «Смета за лупой».",
     ["Один раз вносите объект, стороны и подписантов.", "На каждый акт — работы, проект, материалы, даты.", "В чат с ботом приходит Word: каждый акт на своём листе и реестр исполнительной документации."],
-    "Открыть генератор");
+    "Открыть генератор", null, AOSR_APP);
   lockedTool("gsn", "Чек-лист «Завтра ГСН»", "PDF: что должно лежать на объекте к проверке",
     "Что должно лежать на объекте к проверке госстройнадзора: документы заказчика, журналы, исполнительная, организация работ и самопроверка на расхождения. Бесплатно для подписчиков канала.",
     ["Откройте страницу документов.", "Нажмите «Получить чек-лист» вверху страницы.", "PDF придёт в чат с ботом."],
